@@ -28,5 +28,5 @@
   pener=200
   pdenpar=9999999
   pcurr  = 2000
-  deltatps=5.0d-5
+  deltatps=1.0d-5
 /
