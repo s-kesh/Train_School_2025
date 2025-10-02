@@ -1,0 +1,580 @@
+\documentclass{beamer}
+\usetheme{metropolis}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+% Define colors
+\definecolor{red}{RGB}{200,0,0}       % custom red
+\definecolor{blue}{RGB}{0,0,200}      % custom blue
+\definecolor{green}{RGB}{0,150,0}     % custom green
+\colorlet{fade}{black!30} % 30% black
+
+% Optional shortcuts
+\newcommand{\red}[1]{\textcolor{red}{#1}}
+\newcommand{\blue}[1]{\textcolor{blue}{#1}}
+\newcommand{\green}[1]{\textcolor{green}{#1}}
+
+
+\newcommand{\plainfootnote}[1]{%
+  \begingroup
+    \renewcommand{\thefootnote}{}% no marker
+    \footnotetext{#1}%
+  \endgroup
+}
+
+
+\title[COSY Academy Day 2025]{$^4$He-TDDFT  simulations of pure and doped superfluid helium nanodroplets}% real title
+\date[CSIC, October~3, 2025]{COSY Academy Day, CSIC, Madrid, Spain, October~03, 2025}
+\author[\hspace*{0.3cm} $^4$He-TDDFT  simulations of superfluid He$_N$]{Keshav Sishodia$^{a, b}$}
+\institute[]{$^a$ IIT Madras, Chennai, India\\
+                $^b$ ELI Beamlines, Doln\'\i ~B\v re\v zany, Czechnia}
+
+\begin{document}
+  \maketitle
+
+  \section{Introduction}
+
+      \begin{frame}{Helium Superfluidity}
+
+        \begin{columns}
+            \begin{column}{0.45\textwidth}
+                \begin{figure}
+                    \centering
+                    \includegraphics[width=\textwidth]{figures/phase_diagram.png}
+                    \caption*{Phase diagram $^4$He\footnotemark}
+                \end{figure}
+            \end{column}
+
+            \begin{column}{0.55\textwidth}
+                \begin{figure}
+                    \centering
+                    \includegraphics[width=\textwidth]{figures/dispersion.png}
+                    \caption*{Dispersion relation of elementry excitations in bulk liquid $^4$He at T = 0.\footnotemark}
+                \end{figure}
+            \end{column}
+        \end{columns}
+
+        \footnotetext[1]{J. P. Toennies, Molecules in Superfluid Helium Nanodroplets, Springer International Publishing, Cham, 2022}
+        \footnotetext[2]{Donnelly et al, JLTP (1981)}
+      \end{frame}
+
+      \begin{frame}{Helium nanodroplet}
+        \begin{itemize}
+            \item<1-> Ultralow temprature (~0.27K), very high heat conductivity
+            \item<2-> Dopant position: surface or center
+            \item<3-> Superfluidity at finite size
+            \item<4-> Quantized vortexes at large size
+        \end{itemize}
+
+        \vfill
+        \begin{columns}[c]
+        \column{0.33\textwidth}
+        \centering
+        \only<3->{\includegraphics[width=\linewidth]{figures/SF6_He.png} \\ Rotationally resolved SF$_6$ spectrum}
+
+        \column{0.5\textwidth}
+        \centering
+        \only<4->{\includegraphics[width=\linewidth]{figures/vortex_metal.png} \\ Dopant aggregating along the vortex in droplet}
+        \end{columns}
+      \end{frame}
+
+      \begin{frame}{Simulation challenges}
+        \begin{itemize}
+            \item<1-> He atoms: \textbf{Quantum} $\Phi(\vec{r}_1, \vec{r}_2, \ldots, \vec{r}_N)$
+            \item<2-> superfluidity: add \textbf{Boson} exchange
+            \item<3-> large number of atoms: N $\gtrsim$ 10$^2$
+            \item<4-> \textbf{Real-time} dynamics
+        \end{itemize}
+      \end{frame}
+
+      \begin{frame}{Simulation methods}
+        \begin{itemize}
+            \item<1-> Quantum Monte-Carlo (QMC) and other direct quantum mechanical calculations:
+            \begin{itemize}
+                \item<2-> Give more accurate result
+                \item<3-> Large N $\to$ high computational demand
+                \item<4-> QMC can not describe dynamic evolution
+            \end{itemize}
+            \item<5-> Solution: \textbf{DFT}
+            \begin{itemize}
+                \item<6-> Approximate method
+                \item<7-> Can be applied to larger systems
+                \item<8-> Allowed for time dependant formulation
+
+            \end{itemize}
+        \end{itemize}
+
+      \end{frame}
+
+    \section{He-Density Function Theory}
+
+      \begin{frame}{Density Functional method (DFT)}
+        \begin{itemize}
+            \item<1-> ``Too much''  information in $\Phi(\vec{r}_1,\vec{r}_2,\ldots,\vec{r}_N)$
+            \item<2-> Most operators are either 1-body or 2-body
+                \begin{itemize}
+                    \item<2-> $\mathcal{T}=\sum_i (-\hbar^2/2m) \nabla_i^2$
+                    \item<2->  $\mathcal{V}=\sum_i\sum_{j>i} V_{He-He}([\vec{r}_j-\vec{r}_i])$
+                \end{itemize}
+            \item<3-> Total Energy:
+                \begin{equation}\nonumber
+                E=\frac{\hbar^2}{2m}\int d\vec{r} |\mathbf{\nabla}\cdot\mathbf{\nabla'}\rho_1(\vec{r},\vec{r'})|_{\vec{r'}=\vec{r}}
+                + \frac{1}{2}\int d\vec{r}d\vec{r'} \rho_2(\vec{r},\vec{r'};\vec{r},\vec{r'}) V(\vec{r}-\vec{r'})
+                \end{equation}
+            \item<4-> with  the one-body density matrix ($\rho_1((\vec{r},\vec{r})=\rho(\vec{r})$ particle density)
+                \begin{equation}\nonumber
+                \rho_1(\vec{r}_1,\vec{r'}_1)=N \int\!\! d\vec{r}_2\ldots  d\vec{r}_N
+                \Phi^*\Phi
+                \end{equation}
+            \item<5-> and  the two-body density matrix
+                \begin{equation}\nonumber
+                \rho_2(\vec{r}_1,\vec{r}_2;\vec{r'}_1,\vec{r'}_2)%&=&
+                =N(N-1)\!\int\!\! d\vec{r}_3... d\vec{r}_N
+                \Phi^* \Phi
+                \end{equation}
+            \item<6-> and, $\rho_2(\vec{r}, \vec{r'}; \vec{r}, \vec{r'}) = g(\vec{r}, \vec{r'}) \rho(\vec{r}) \rho(\vec{r'})$; $g$=pair correlation
+        \end{itemize}
+
+      \end{frame}
+
+      \begin{frame}{Hohenberg–Kohn (HK) theorem}
+
+        \begin{itemize}
+            \item<1-> For many-body system with: \\
+                - 2-body interaction between particles: $V(\vec{r}_2-\vec{r}_1)$\\
+                - an external 1-body potential: $U_e=\sum_i U(\vec{r}_i-\vec{r}_X)$
+
+            \item<2-> Ground state wave function solution of
+                \[(H+U_e)\Phi(\vec{r}_1,\vec{r}_2,\ldots,\vec{r}_N)=E\Phi, H=T+V\]
+
+            \item<3-> $\Phi$ is a functional of $U_e$, and so is $\rho$:\\
+                $U_e \Rightarrow  \Phi   \Rightarrow  \rho$: \hspace*{1cm}  $\Phi[U_e]$,  $\rho[U_e]$
+
+            \item<4-> Hohenberg and Kohn showed the reverse was also true\\
+                $U_e\,\, {\red \Leftrightarrow}\,\,  \Phi \,\, {\red \Leftrightarrow}\,\, \rho$: \hspace*{1cm} $U_e[\rho]$, $\Phi[\rho]$
+
+            \item<5-> Hence the total energy, and any other observable, is a functional of $\rho$:
+                \begin{equation}\nonumber
+                \langle \Phi[\rho] | Q | \Phi[\rho] \rangle = Q[\rho]
+                \end{equation}
+
+        \end{itemize}
+      \end{frame}
+
+      \begin{frame}{Ground-state energy}
+        \begin{itemize}
+            \item<1-> Total energy can be written as:
+                \[E[\rho] = \mathcal{T}[\rho] + \mathcal{V}[\rho] + \int d\vec{r} \rho(\vec{r}) U_e(\vec{r})\]
+                where,
+                \begin{equation}\nonumber
+                 T[\rho] = \langle \Phi[\rho] | T | \Phi[\rho] \rangle
+                 \quad\text{and}\quad
+                 V[\rho] = \langle \Phi[\rho] | V | \Phi[\rho] \rangle
+                \end{equation}
+            \item<2-> To find ground-state energy, we need to minimize $E[\rho]$
+            \item<3-> Form of $E[\rho]$ is unknown:
+                \begin{itemize}
+                    \item<4-> design $E[\rho]$ as good as possible
+                    \item<5-> phenomenological component, but can simulate $N\sim 500 - 50000$!
+                \end{itemize}
+        \end{itemize}
+      \end{frame}
+
+      \begin{frame}{$^4$He-DFT, Pure Droplet}
+        \begin{itemize}
+            \item<1-> Rewrite the total energy as:
+                \[ E[\rho] = T[\rho] + \int d \vec{r}~\mathcal{E}[\rho] \]
+                where
+            \item<2-> $T[\rho]$: Kinetic energy of a ﬁctitious system of non-interacting particles at 0~K
+            \item<3-> $\mathcal{E}[\rho]$: Everything else
+                \begin{itemize}
+                    \item<4-> correction to kinetic energy term
+                    \item<5-> He-He interaction
+                    \item<6-> exchange correlations
+                \end{itemize}
+        \end{itemize}
+      \end{frame}
+
+      \begin{frame}{Kinetic energy $T$}
+        For non-interaction fictitious system: \\
+        \visible<1->{%
+        \begin{equation}\nonumber
+        \Phi(\vec{r}_1,\vec{r}_2,\ldots,\vec{r}_N)=\prod_{i=1}^N \varphi_0(\vec{r}_i)
+        \quad\text{hence}\quad \rho(\vec{r})=N|\varphi_0(\vec{r})|^2
+        \end{equation}}
+
+        \visible<1->{Introduce $\Psi(\vec{r})\equiv \sqrt{\rho(\vec{r})}=\sqrt{N}\varphi_0(\vec{r})$
+        \textit{pseudo-wave function}\\
+        \hspace*{6cm} or \textit{order parameter}}
+
+        \visible<2->{then
+        \begin{equation}\nonumber
+        T[\rho]=-\frac{\hbar^2}{2m}\sum_{i=1}^N \langle\Phi|\nabla_i^2|\Phi\rangle
+        =-\frac{\hbar^2}{2m}N  \langle\varphi_0|\nabla^2|\varphi_0\rangle
+        \end{equation}
+
+        which can also be written as\\
+        \begin{equation}\nonumber
+        T[\rho]=\frac{\hbar^2}{2m}\int d\vec{r}(\nabla\Psi)^2
+        =\frac{\hbar^2}{2m}\int d\vec{r}(\nabla\sqrt{\rho})^2
+        =\frac{\hbar^2}{2m}\int d\vec{r}\frac{(\nabla\rho)^2}{4\rho}
+        \end{equation}
+        }
+      \end{frame}
+
+      \begin{frame}{Orsay-Trento (OT)  functional}
+        \begin{columns}
+          \column{0.4\textwidth}
+          \small
+          \vspace*{-0.5cm}
+          \begin{align}
+          {\cal E}[\rho] &=
+           \tfrac{1}{2} \int d\mathbf{r}' \,
+           \rho(\mathbf{r}) \,
+           \alert<2>{V_{\text{eff}}(|\mathbf{r}-\mathbf{r}'|)} \,
+           \rho(\mathbf{r}') \nonumber \\
+          &\quad + \alert<3>{\tfrac{1}{2} c_2 \rho(\mathbf{r})
+            [\bar{\rho}(\mathbf{r})]^2
+          + \tfrac{1}{3} c_3 \rho(\mathbf{r})
+            [\bar{\rho}(\mathbf{r})]^3 } \nonumber \\
+          &\quad \alert<4>{- \tfrac{\hbar^2}{4m}\, \alpha_s
+             \int d\mathbf{r}' \, F(|\mathbf{r}-\mathbf{r}'|)
+             \Big(1- \tfrac{\tilde{\rho}(\mathbf{r})}{\rho_{0s}}\Big)} \nonumber \\
+          &\qquad \alert<4>{\nabla \rho(\mathbf{r}) \cdot \nabla' \rho(\mathbf{r}')
+             \Big(1- \tfrac{\tilde{\rho}(\mathbf{r}')}{\rho_{0s}}\Big)} \nonumber \\
+          &\quad \alert<5>{- \tfrac{m}{4} \int d\mathbf{r}' \,
+             V_J(|\mathbf{r}-\mathbf{r}'|)\,
+             \rho(\mathbf{r}) \rho(\mathbf{r}')} \nonumber \\
+          &\qquad \alert<5>{[\mathbf{v}(\mathbf{r})-\mathbf{v}(\mathbf{r}')]^2} \nonumber
+          \end{align}
+
+
+          \only<2>{
+          \begin{tabular}{@{}l@{}}
+          \red{\scriptsize OP: Orsay-Paris, Dupont-Roc \textit{et al.}, JLTP 1990} \\
+          \red{\scriptsize OT: Orsay-Trento, Dalfovo \textit{et al.}, PRB 1995} \\
+          \red{\scriptsize BB: Barcelona-BsAs, Barranco Hern\'andez, PRB 1994}
+          \end{tabular}
+          }
+
+          \column{0.55\textwidth}
+
+          \only<2>{ % show only when V_eff is highlighted
+          \begin{figure}
+          \centering
+          \includegraphics[width=\textwidth]{figures/LJ.png}
+
+          \end{figure}
+          \scriptsize
+          Effective He-He interaction potential
+          \begin{equation*}
+          V_{\mathrm{eff}}(r) =
+          \begin{cases}
+          4\varepsilon\!\left[\left(\dfrac{\sigma}{r}\right)^{12}
+           - \left(\dfrac{\sigma}{r}\right)^{6}\right] &, r \le r_c \\
+          0 &, r > r_c .
+          \end{cases}
+          \end{equation*}
+          }
+
+          \only<3>{Short range correlations (phenomenological term)\\
+          \[
+          {\bar \rho}(\mathbf{r})=\int\!\! d\mathbf{r'}w(|\mathbf{r}-\mathbf{r'}|) \rho(\mathbf{r'})
+          \]
+          with,
+          \[
+          w(r)=
+          \begin{cases}
+            3/(4\pi h'^3) &, r \le h' \\
+            0 &, r > h'.
+          \end{cases}
+          \]
+          }
+          \only<4>{Non-local correction to the kinetic energy
+          \[ F(r)=e^{-r^2/l^2}/(\pi^{3/2}l^3) \]
+          \[ \tilde{\rho}(\mathbf{r})=\int\!\! d\mathbf{r'}F(|\mathbf{r}-\mathbf{r'}|)\,\rho(\mathbf{r'})\]
+          It partially accounts for differences between $\mathcal{T}[\rho]$ and T[$\rho$]
+          }
+
+
+          \only<5>{
+          \textit{Backflow term:}
+          \begin{align*}
+          V_J(r) &= (\gamma_{11} + \gamma_{12} r^2)\, e^{-\alpha_1 r^2} \\
+                 &+ (\gamma_{21} + \gamma_{22} r^2)\, e^{-\alpha_2 r^2}
+          \end{align*}
+
+            \begin{itemize}\scriptsize
+                \item $\mathbf{v}$: vitesse
+                \item $\Psi(\mathbf{r}) = |\Psi(\mathbf{r})| \, e^{i S(\mathbf{r})}$
+                \item $\mathbf{v} \equiv \nabla S(\mathbf{r})$
+            \end{itemize}
+          }
+
+        \end{columns}
+
+
+        \plainfootnote{\tiny Dalfovo, Lastri, Pricaupenko, Stringari \& Treiner, PRB 1995}
+      \end{frame}
+
+      \begin{frame}{Fit of bulk superfluid $^4$He excitation curve}
+      To find the parameters in OT functional, it is fitted to $^4$He excitation curve
+      \begin{figure}
+      \centering
+      \includegraphics[width=0.6\textwidth]{figures/OT-DFT.png}
+      \end{figure}
+      \vspace*{-0.5cm}
+
+      \visible<2>{
+      \begin{tabular}{@{}l@{}}
+      \red{\scriptsize Basic OT-DFT: Without non-local and backflow terms} \\
+      \red{\scriptsize KC OT-DFT: With non-local kinetic energy correction} \\
+      \red{\scriptsize BF OT-DFT: With backflow correction term}
+      \end{tabular}
+      }
+      \end{frame}
+
+    \section{DFT with classical impurity}
+
+      \begin{frame}{DFT for $^4$He$_N$ or A$_n$@He$_N$ (classical A)}
+
+      \small
+
+      % ------------------ Total energy ------------------
+      {\bf Total energy as a functional of $^4$He density $\rho(\mathbf{r})$:}
+
+      \vspace*{-0.2cm}
+      \begin{equation*}
+      E[\rho] = \int d\mathbf{r} \left\{
+      \frac{\hbar^2}{2 m_{\mathrm{He}}} \big|\nabla \sqrt{\rho(\mathbf{r})}\big|^2
+      + {\cal E}[\rho(\mathbf{r})]
+      + \rho(\mathbf{r}) \sum_{i=1}^{n} V_{\mathrm{A}(|\mathbf{r}_{\mathrm{A}_i} - \mathbf{r}|)}
+      \right\}
+      \end{equation*}
+
+      % ------------------ Density functional ------------------
+      \only<1>{
+      \vspace*{-0.3cm}
+      \textit{Orsay-Trento density functional (parameters fitted to bulk $^4$He):}
+
+      \vspace*{-0.5cm}
+      \begin{align*}
+      {\cal E}_c[\rho] &=
+      \frac{1}{2} \int d\mathbf{r}' \, \rho(\mathbf{r}) V_{LJ}(|\mathbf{r}-\mathbf{r}'|) \rho(\mathbf{r}') \\
+      &\quad + \frac{1}{2} c_2 \, \rho(\mathbf{r}) [\bar{\rho}(\mathbf{r})]^2
+      + \frac{1}{3} c_3 \, \rho(\mathbf{r}) [\bar{\rho}(\mathbf{r})]^3 \\
+      &\quad \color{black!30}{- \frac{\hbar^2}{4 m} \alpha_s \int d\mathbf{r}' F(|\mathbf{r}-\mathbf{r}'|)
+      \left(1 - \frac{\tilde{\rho}(\mathbf{r})}{\rho_{0s}}\right)
+      \nabla \rho(\mathbf{r}) \cdot \nabla' \rho(\mathbf{r}')
+      \left(1 - \frac{\tilde{\rho}(\mathbf{r}')}{\rho_{0s}}\right)} \\
+      &\quad \color{black!30}{- \frac{m}{4} \int d\mathbf{r}' V_J(|\mathbf{r}-\mathbf{r}'|)
+      \rho(\mathbf{r}) \rho(\mathbf{r}')
+      [\mathbf{v}(\mathbf{r}) - \mathbf{v}(\mathbf{r}')]^2} \\
+      &\quad + C \, \rho(\mathbf{r}) \big\{ 1 + \tanh[\beta(\rho(\mathbf{r}) - \rho_m)] \big\}
+      \end{align*}
+
+      {\small ``Solid functional'' for highly attractive dopants (Ancilotto et al., PRB 2005)}
+      }
+
+      % ------------------ Euler-Lagrange / statics ------------------
+      \only<2>{
+      \vspace*{-0.2cm}
+      {\bf Statics:} Minimize $E[\rho]$ with respect to $\Psi(\mathbf{r}) = \sqrt{\rho(\mathbf{r})}$
+
+      \vspace*{-0.2cm}
+      \begin{equation*}
+      \left\{ - \frac{\hbar^2}{2 m_{\mathrm{He}}} \nabla^2
+      + \frac{\delta {\cal E}}{\delta \rho}
+      + \sum_{i=1}^{n} V_{\mathrm{A}}(|\mathbf{r}_{\mathrm{A}_i} - \mathbf{r}|)
+      \right\} \Psi(\mathbf{r}) = \mu \, \Psi(\mathbf{r})
+      \end{equation*}
+
+      \begin{itemize}
+        \item $\Psi(\mathbf{r})$: ``pseudo-wavefunction'' / order parameter
+        \item $\mu$: chemical potential \\
+        \item $\{\mathbf{r}_{\mathrm{A}_i}\}$ fixed at gas phase equilibrium configuration of the $n$-mer
+      \end{itemize}
+      }
+      \end{frame}
+
+      \begin{frame}{Solution for DFT for A$_n$@He$_N$ (classical A)}
+      \visible<1->{
+      \begin{equation*}
+      \left\{ - \frac{\hbar^2}{2 m_{\mathrm{He}}} \nabla^2
+      + \red{\frac{\delta {\cal E}}{\delta \rho}}
+      + \sum_{i=1}^{n} V_{\mathrm{A}}(|\mathbf{r}_{\mathrm{A}_i} - \mathbf{r}|)
+      \right\} \Psi(\mathbf{r}) = \mu \, \Psi(\mathbf{r})
+      \end{equation*}
+      }
+
+      \begin{itemize}
+        \item<2-> Determine $\Psi(\mathbf{r})$ or $\rho(\mathbf{r})=\Psi^2(\mathbf{r})$ on a cartesian grid
+        \item<3-> Initial guess $\rho(\mathbf{r})$ \\
+                - A sphere with density of bulk helium $\rho_0$ = 0.021836 \AA$^-3$
+        \item<4-> Solution by imaginary time propogation
+      \end{itemize}
+      \end{frame}
+
+
+      \begin{frame}{Imaginary Time Propagation}
+
+      \begin{itemize}
+        \item<1-> We need to solve an equation of the form
+        $H \Psi = E \Psi$
+
+        \item<2-> Time evolution of a wave function is given by
+        \[
+          i \hbar \frac{d\psi}{dt} = H \psi
+        \]
+
+        \item<3-> Expand $\psi$ as a set of eigenfunctions of $H$:
+        \[
+          \psi(0) = \sum_{k=0}^{\infty} c_k \phi_k;
+          \psi(t) = \sum_{k=0}^{\infty} c_k \, e^{-i \epsilon_k t/ \hbar} \phi_k
+        \]
+        where $\epsilon_k$ are the eigenvalues and $\phi_k$ are eigenfunctions of $H$.
+
+        \item<4-> Define $t = -i\tau$ (with $\tau$ called \textit{imaginary time}):
+        \[
+          \psi(\tau) = \sum_{k=0}^{\infty} c_k \, e^{-\epsilon_k \tau / \hbar} \phi_k
+        \]
+
+        \item<5-> As $\tau \to \infty$, $\phi(\tau)$ converges to
+        $\sim c_0 e^{-\epsilon_0 \tau / \hbar} \phi_0$
+      \end{itemize}
+
+      \end{frame}
+
+
+      \begin{frame}{Converged density for Pure $^4$He$_{1000}$}
+      \begin{figure}
+      \centering
+      \includegraphics[width=\textwidth]{figures/Pure_droplet_x.png}
+      \end{figure}
+      \end{frame}
+
+      \begin{frame}{Static simulation: A@He$_{1000}$}
+
+      \begin{columns}
+        \column{0.48\textwidth}
+        \begin{figure}
+        \centering
+        \includegraphics[height=4.5cm]{figures/Ar_He.png}
+        \caption*{Ar Dopant}
+        \end{figure}
+
+        \column{0.48\textwidth}
+        \begin{figure}
+        \centering
+        \includegraphics[height=4.5cm]{figures/Cs_He.png}
+        \caption*{Cs Dopant}
+        \end{figure}
+      \end{columns}
+
+      \begin{itemize}
+        \item<2-> Most dopants including rare gas stay in center of droplet.
+        \item<3-> Alkali dopant forms a dimple on the surface of droplet.
+      \end{itemize}
+
+      \end{frame}
+
+    \section{Time Dependent He-DFT (TDDFT)}
+
+      \begin{frame}{Time-Dependent $^4$He-DFT for A$_n$@He$_N$}
+
+      {\small
+      Total energy of the system as a function of the \textbf{$^4$He density} $\rho(\mathbf{r})$:
+      \[
+      E[\rho] = \int d \mathbf{r} \,
+      \left\{
+        \frac{\hbar^2}{2m_{\mathrm{He}}} \big|\nabla \sqrt{\rho(\mathbf{r})}\big|^2
+        + {\cal E}[\rho(\mathbf{r})]
+      \right\}
+      + \int d \mathbf{r} \,\rho(\mathbf{r}) \sum_{i=1}^n V_{\mathrm{A}}(|\mathbf{r}_{\mathrm{A}_i} -\mathbf{r}|)
+      \]
+      }
+
+
+      \textbf{Dynamics: Time-dependent DFT}\\
+      Coupled evolution of the helium order parameter $\Psi_{\mathrm{He}}(\mathbf{r},t)$
+      and classical dopant/projectile coordinates $\mathbf{r}_{\mathrm{A}_i}$:
+
+      \vspace{-0.2cm}
+
+      \[
+      \left\{
+      \small
+      \begin{aligned}
+      i\hbar \frac{\partial}{\partial t} \Psi_{\mathrm{He}}(\mathbf{r},t)
+      &=
+      \Bigg[
+        -\frac{\hbar^2}{2m_{\mathrm{He}}}\nabla^2
+        + \frac{\delta {\cal E}}{\delta \rho}
+        + \sum_i V_{\mathrm{A}}(\mathbf{r}-\mathbf{r}_{\mathrm{A}_i})
+      \Bigg]
+      \Psi_{\mathrm{He}}(\mathbf{r},t), \\[0.4cm]
+      m_{\mathrm{A}} \ddot{\mathbf{r}}_{\mathrm{A}_i}
+      &=
+      - \nabla_{\mathbf{r}_{\mathrm{A}_i}}
+      \left[
+        \int d \mathbf{r} \,\rho(\mathbf{r}) V_{\mathrm{A}}(\mathbf{r}- \mathbf{r}_{\mathrm{A}_i})
+        + \sum_{j\neq i} V_{\mathrm{A-A}}(|\mathbf{r}_{\mathrm{A}_i}-\mathbf{r}_{\mathrm{A}_j}|)
+      \right].
+      \end{aligned}
+      \right.
+      \]
+
+      {\footnotesize
+      Solved numerically with Hamming’s predictor–corrector scheme.
+      }
+
+      \end{frame}
+
+      \begin{frame}{More details about $^4$He-(TD)DFT}
+
+      \begin{itemize}
+        \item<1-> Convolutions in $\mathcal{E}[\rho]$ are computed using FFT:
+        \[
+        h(\mathbf{r}) = \int d\mathbf{r'} \, f(\mathbf{r'}) g(\mathbf{r-r'})
+        \quad \Longrightarrow \quad
+        \mathcal{F}[h] = \mathcal{F}[f] \cdot \mathcal{F}[g]
+        \]
+
+        \item<2-> Implies periodic boundary conditions
+
+        \item<3-> Potential issue: helium density reaching the box edges $\Rightarrow$ spurious evaporation
+
+        \item<4-> Solution: absorbing potential at the boundaries
+      \end{itemize}
+
+      \end{frame}
+
+      \begin{frame}{Xe 200ms$^{-1}$ collision with He$_{1000}$}
+      \centering
+      \includegraphics[width=\linewidth]{figures/Xet0.png}
+      \end{frame}
+
+
+      \begin{frame}{Xe 200ms$^{-1}$ collision with He$_{1000}$}
+      \centering
+      \includegraphics[width=\linewidth]{figures/Xetn.png}
+      \end{frame}
+
+
+      \begin{frame}{Acknowledgements}
+        \begin{itemize}
+          \item \textbf{Ernesto Garc{\'i}a Alfonso}, \textbf{Francesco Ancilotto},
+                \textbf{Manuel Barranco}, \textbf{Mart{\'i} Pi}, and
+                \textbf{Nadine Halberstadt} \\
+                for providing the code
+          \item \textbf{Nadine Halberstadt} for kindly sharing her original slides
+          \item \textbf{Ernesto Garc{\'i}a Alfonso} for his valuable help with simulations
+        \end{itemize}
+      \end{frame}
+
+      \begin{frame}[standout]
+      Thanks.
+      \end{frame}
+
+\end{document}

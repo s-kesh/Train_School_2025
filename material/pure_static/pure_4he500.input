@@ -1,0 +1,30 @@
+&input
+	title   	= 'Pure 4He_500 droplet'
+ 	nthread		= 10
+	mode    	= 1
+	xmax 		= 28.4d0
+	ymax 		= 28.4d0
+	zmax 		= 28.4d0
+	nx 			= 128
+	ny 			= 128
+	nz 			= 128
+	n4      	= 500
+	xc			= 0.0d0
+	yc			= 0.0d0
+	zc			= 0.0d0
+	core4		= 'OTC'
+	Lsolid 		= .true.
+	limp 		= .false.
+	lexternal 	= .false.
+	pener		= 200
+	pdenpar		= 5000
+	filedenout 	= 'den.out'
+	niter		= 500000
+	precie		= 1.e-6
+	pafl		= 0.05
+	lpaflv		= .true.
+	nstepp		= 3
+/
+	1000	0.05
+	1000	0.1
+	1000	0.5

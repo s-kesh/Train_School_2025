@@ -1,0 +1,596 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage{natbib}
+\usepackage{hyperref}
+
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{array}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    columns=fullflexible, % <-- preserves underscores and spaces
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+\begin{document}
+
+\title{$^4$He-DFT BCN-TLS user Manual.}
+\author{Keshav Sishodia}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section{Prerequisites}
+    \begin{itemize}
+        \item A GNU/Linux operating system (prefered) or Windows with WSL2.0
+        \item GNU fortran compiler (GCC)
+        \item OpenMP and OpenMPI (for parallel computing)
+        \item FFTW3 (for fast fourier transforms)
+    \end{itemize}
+
+\section{Installation instructions}
+ \subsection{Using own computer}
+    \begin{enumerate}
+        \item For WindowsOS, we first need to install WSL2. It provides a Linux virtual machine for windows operating system.
+        Please follow instruction given on microsoft website to install WSL2, link: \href{https://learn.microsoft.com/en-us/windows/wsl/install}{https://learn.microsoft.com/en-us/windows/wsl/install}
+
+        \item Before we start installing packages, please update your Linux repositories.
+        \item Install build essential packages.
+        \item Install FFTW3 and OpenMPI.
+        \item Optional: Install Git to pull the code repository.
+        \item Optional: Install python3 for visualization. [Should be already installed]
+    \end{enumerate}
+    \begin{lstlisting}[language=Bash]
+    sudo apt update && sudo apt upgrade
+    sudo apt install build-essential libfftw3-dev libopenmpi-dev git
+    \end{lstlisting}
+
+  \subsection{Using compute unit at CSIC}
+    \begin{enumerate}
+        \item Everything is already installed, you just need to load it.
+    \end{enumerate}
+
+\section{Obtaining the codes}
+
+\begin{enumerate}
+    \item Use git to clone the code repository. \verb|git clone https://github.com/s-kesh/He_DFT_2024.git|
+    \item Go to \verb|He_DFT_2024| directory. \verb|cd He_DFT_2024|
+    \item Switch to the gnu branch. \verb|git switch gnu|
+    \item Check if you have four directories listed below:
+        \begin{itemize}
+            \item \verb|Dynamics_TDDFT|
+            \item \verb|Dynamics_quantum_impurity|
+            \item \verb|External_potential|
+            \item \verb|He_static|
+        \end{itemize}
+    \item For this session, we only need \verb|He_static| and \verb|Dynamics_TDDFT|.
+\end{enumerate}
+
+\section{Static He-DFT simulation}
+
+To start the simulation, we first need to compile the source code.
+
+\begin{enumerate}
+    \item Go to He static directory. \verb|cd He_static|
+    \item If you are using cluster, load required modules and type make
+    \begin{lstlisting}[language=Bash]
+    # Load the modules (no need if using your own computer)
+    module load rama0.4 GCC/14.2.0 OpenMPI/5.0.7 FFTW.MPI/3.3.10
+    # Compile the code
+    make
+    \end{lstlisting}
+    \item You should have a executable \verb|4hedft| in bin directory.
+\end{enumerate}
+
+\subsection{Calculation 1: Pure $^4$He$_N$ droplet}
+The easiest calculation to do is a pure $^4$He$_N$  droplet. A typical droplet size used to study desorption dynamics and collisions is about $N = 10^3$ atoms. It is large enough to exhibit the desired physical properties and at the same time small enough to keep it computationally feasible. We start here with $N=500$ for the sake of time.
+The program will setup a simulation grid in cartesian coordinates. The helium density will be determined at each point of the grid, which should be large enough to contain the droplet.
+The mesh size should be $\sim 0.4$ \AA.~
+
+It is good idea to create another directory for calculations.
+Please go back to your home directory.
+Now clone material from tutorial repository \\
+\verb|https://github.com/4He-DFT-BCN-TLS/Training_School_2025.git|
+
+\begin{lstlisting}[language=Bash]
+cd $HOME
+cd calculations
+# Clone tutorial repository
+git clone https://github.com/4He-DFT-BCN-TLS/Training_School_2025.git
+cd Training_School_2025/material/pure_static
+# copy binary and input files
+cp $HOME/He_DFT_2024/He_static/bin/4hedft .
+\end{lstlisting}
+
+\subsubsection{Input Parameters}
+
+Here is the description for input parameters for successful calculation
+
+\begin{center}
+
+\begin{table}[H]
+\caption{\textbf{General Information}}
+\vspace{0.3cm}
+\begin{tabular}{ m{2cm} | m{12cm} }
+\toprule
+title & Title of the calculation \\
+\midrule
+nthread & Number of OpenMP threads (CPU cores) to use \\
+\midrule
+mode
+& \textbf{0-} Continue a previous calculation while reading all input parameters from the density. An input density should be provided.\\
+& \textbf{1-} Build, from scratch, a density for a pure $^4$He$_N$ droplet.\\
+& \textbf{2-} Build, from scratch, a density for a $^4$He$_N$ droplet with a quantum impurity.\\
+& \textbf{3-} Build, from scratch, a density for a $^4$He$_N$ droplet with a classical impurity.\\
+& \textbf{4-} Continue a calculation but ignore the impurity's position in the input density file and use the position given in the input file/impurity-wave-function. Can be used to:
+\begin{itemize}
+     \item Find the ground state of a droplet with an impurity (classical only), starting from a pure droplet.
+     \item Find the ground state of a displaced impurity (classical/quantum) under a constraint, starting from an unconstrained ground state.
+\end{itemize} \\
+& \textbf{5-} Build a density for a $^4$He$_N$ droplet with a classical impurity starting from a previously converged pure $^4$He$_N$ droplet density.\\
+& \textbf{6-} Build a density for a $^4$He$_N$ droplet with $n$ classical impurities ($n \ge 2$) starting from a previously converged pure $^4$He$_N$ droplet density.\\
+& Modes \{2--6\} are not relevant for a pure droplet but are included for completeness. \\
+\bottomrule
+\end{tabular}
+\label{4HeDfT}
+\end{table}
+
+\end{center}
+
+\begin{center}
+
+\begin{table}[H]
+\caption{\textbf{Grid}}
+\vspace{0.3cm}
+\begin{tabular}{ m{2cm} | m{12cm} }
+\toprule
+\{x,y,z\}$_\text{max}$ & Grid ranges from $-\{\text{x}_\text{max},\text{y}_\text{max},\text{z}_\text{max}\}$ to $\{\text{x}_\text{max}-dx, \text{y}_\text{max}-dy, \text{z}_\text{max}-dz\}$. The size in each dimension is $\sim 2\{\text{x}_\text{max}, \text{y}_\text{max}, \text{z}_\text{max}\}$. Typically $\approx 40$ \AA~ for 1000 He atoms. \\
+\midrule
+\{n$_x$,n$_y$,n$_z$\} & Number of grid points in the \{x,y,z\} directions. Typically $\approx 200$. Should be suitable for FFT libraries, ideally $n = 2^k$ or $n = 2^k + 2^l$ with $l<k$. \\
+\bottomrule
+\end{tabular}
+\label{4HeDfTgrid}
+\end{table}
+
+\end{center}
+
+\begin{center}
+
+\begin{table}[H]
+\caption{\textbf{Droplet properties}}
+\vspace{0.3cm}
+\begin{tabular}{ m{3cm} | m{12cm} }
+\toprule
+n4 & Number of $^4$He atoms. Typically $n_4 = 10^3$ (here $N=500$). \\
+\midrule
+\{x$_c$,y$_c$,z$_c$\} & Droplet center-of-mass position. Usually \{0,0,0\} unless specified otherwise. \\
+\midrule
+core4 & $^4$He functional to use. Automatically set to ``OT'' if ``lsolid'' is \textit{.true.}
+\begin{itemize}
+    \item OT: Default, no $\alpha_s$ term in Orsay-Trento functional.
+    \item OTC: Full Orsay-Trento functional, very CPU intensive.
+    \item OP: Orsay-Paris functional.
+\end{itemize} \\
+\midrule
+lsolid & Enable/disable solid functional (.true./.false.). If enabled, ``OT'' is used regardless of core4. \\
+lexternalpotential & .true./.false. If an external file containing the Impurity-He potential should be read. \\
+afermi & Relevant only for densities starting from scratch. Default $0.5$ \AA, corresponds to surface thickness of initial density. Set to 0 for square density. \\
+\midrule
+limp & Treat impurity classically (.false.) or quantum mechanically (.true.). \\
+\midrule
+lexternal & Treat classical impurity as an external field (.true.). \\
+\bottomrule
+\end{tabular}
+\label{4HeDfTproperties}
+\end{table}
+
+\end{center}
+
+\begin{center}
+
+\begin{table}[H]
+\caption{\textbf{Output control}}
+\vspace{0.3cm}
+\begin{tabular}{ m{3cm} | m{12cm} }
+\toprule
+pener & Print energy overview every \textit{pener} iterations to standard output. \\
+\midrule
+pdenpar & Write partially converged density every \textit{pdenpar} iterations. \\
+\midrule
+filedenout & Filename of the final converged density. \\
+\bottomrule
+\end{tabular}
+\label{4HeDfOutput_control}
+\end{table}
+
+\end{center}
+
+\begin{center}
+
+\begin{table}[H]
+\caption{\textbf{Computational parameters}}
+\vspace{0.3cm}
+\begin{tabular}{ m{3cm} | m{12cm} }
+\toprule
+niter & Total number of iterations. The program stops when $niter$ is reached, even if the density is not converged. \\
+\midrule
+precie & Convergence precision. $0<$\textit{precie}$\ll1$ is the allowed error in total energy of helium. Calculation stops when error $\le$ precie. Typically $\sim 10^{-7}$ K. \\
+\midrule
+pafl & Imaginary timestep size $\tau$. Usually $\tau \sim 0.05$. \\
+\midrule
+lpaflv & Enable variable imaginary timestep during calculation. \\
+\midrule
+nstepp & Number of imaginary timestep changes. \\
+\midrule
+ $1000 \quad 0.0001$ & Use timestep 0.0001 for first 1000 iterations. \\
+ $2000 \quad 0.0005$ & Use timestep 0.0005 for next 2000 iterations. \\
+ $3000 \quad 0.0010$ & Use timestep 0.0010 from iteration 3000 onward. \\
+\bottomrule
+\end{tabular}
+\label{4HeDfcomputational_parameters}
+\end{table}
+
+\end{center}
+
+Change the input file for pure He droplet with 500 atoms:
+
+\lstinputlisting[language=Fortran]{material/pure_static/pure_4he500.input}
+
+\subsubsection{Execution and output files}
+
+To execute the code create a bash script called \verb|launch.sh|.
+\lstinputlisting[language=Bash]{material/pure_static/launch.sh}
+
+If you are using your own computer, you can remove all the lines other line 12.
+
+To submit the \textit{job} to the cluster, type in the terminal
+\begin{lstlisting}{languague=Bash}
+sbatch launch.sh
+\end{lstlisting}
+
+To view the jobs you are running
+\begin{lstlisting}{languague=Bash}
+squeqe -u $USER
+\end{lstlisting}
+
+The executable will write standard output to \verb|pure_4he1000.res| and standard errors to \verb|pure_4he1000.err|.
+Other output files are listed below:
+
+\begin{center}
+\begin{table}[H]
+	\label{4HeDfOutput_files}
+	\caption{\textbf{Output files}}
+	\vspace{0.4cm}
+	\begin{tabular}{ m{4cm} |  m{10cm} }
+	\toprule
+	DFT4He3d.namelist.read &  a complete list of all the input variables, including the ones that were not explicitly given in the input file \\
+	\midrule
+	den-\{x,y,z\}.dat & 1-dimensional density profile in the \{x,y,z\} direction at the time of the last written partial density \\
+	\midrule
+	den.out (or ``filedenout'') & the converged output density file \\
+	\midrule
+    den0-\{x,y,z\}.dat & 1-dimensional density profile in the \{x,y,z\}-direction at the start of the calculation \\
+    \midrule
+    partial.density\{1,2,$\ldots$\} & partially converged density at \{1,2,$\ldots$\}$\times$pdenpar \\
+    \midrule
+    density.\{iteration\#\}.out &  partially converged density after an iteration number of imaginary time step \\
+    \midrule
+    pure-4he1000.error &  file containing the messages to \textit{stderr} generated
+    by the program \\
+    \midrule
+    pure-4he1000.res & file containing the messages to \textit{stdout} generated  by the program\\
+    \bottomrule
+	\end{tabular}
+
+\end{table}
+\end{center}
+
+To check if the calculation is running okay, check if the error in the total energy of the system is decreasing. This is written every \textit{pener} iterations. in the \verb|pure_4he500.res| file, as
+
+\begin{lstlisting}
+ITERATIVE PROCEDURE
+Total Energy (He)..........       -2472.552276 K +-  -8.5980E-07 K
+\end{lstlisting}
+
+As long as the error is steadily decreasing, the calculation is running fine. The calculation will terminate whenever this value becomes smaller than or equal to \textit{precie} or if the number of iterations reaches \textit{niter}.
+
+\begin{itemize}
+\item \textbf{Note:} If the imaginary time step is too large, the calculation might ``explode'' : restart it again with a smaller time step from the beginning or from a previous intermediate density file where the error was still decreasing.
+\item \textbf{Note:}  If storage space is a problem keep only the last few intermediate density files for a possible restart and remove the first ones.
+\end{itemize}
+
+\subsection{Calculation 2: Droplet with classical impurity}
+
+Building the ground-state density for a droplet with a classical impurity can be done in two ways. Building the whole system from scratch, or using an existing droplet and adding the impurity. The easiest method is the first one, while the fastest method is the second one; when adding the impurity to a converged pure droplet, it only needs to adapt locally, as long as the initial location of the impurity  is not chosen too poorly.\\
+
+In either case, the following parameters need to be changed and added
+
+
+
+\begin{lstlisting}
+lexternal = .false. ->  lexternal = .true.
+\end{lstlisting}
+
+and the following six new parameters in the input file need to be set
+
+\begin{center}
+
+\begin{table}[H]
+	\label{4HeDAdded_parameters}
+	\caption{\textbf{Additional parameters  for a classical impurity}}
+	\vspace{0.4cm}
+	\begin{tabular}{ m{2cm} |  m{10cm} }
+	\toprule
+   mimpur & impurity mass in unified atomic mass units (u). E.g, potassium is $\sim$39 u \\
+   \midrule
+   rimpur & radius of the impurity. Usually the distance (X-He) at the bottom of  the X-$^4$He pair potential well is a good choice, about $3-4$ \AA \\
+   \midrule
+   \{x,y,z\}imp & location of the center of mass of the impurity relative to the calculation grid \\
+   \midrule
+    selec\_gs & the ground state pair interaction potential to use. These can be  looked-up in the file ``V impur.f90'' in the code repository \\
+    \midrule
+   r\_cutoff\_gs &  cut-off radius for the X-He interaction potential, usually set to several thousands of  K \\
+   \midrule
+   umax\_gs & cut-off value for the X-He interaction potential (see r\_cutoff\_gs) \\
+   \bottomrule
+	\end{tabular}
+
+\end{table}
+\end{center}
+
+As a consequence, there are also six new output files containing information about the interaction between the impurity and the droplet
+
+\begin{center}
+\begin{table}[H]
+	\label{4HeDAOutput_files_classical}
+	\caption{\textbf{Output files}}
+	\vspace{0.4cm}
+	\begin{tabular}{ m{4cm} |  m{10cm} }
+	\toprule
+	uext-\{x,y,z\}.dat & 1-dimensional cuts of the external potential between the impurity and the helium at the start of the calculation \\
+	\midrule
+	uext-\{xy,yz,xz\}.dat & same as \textit{uext-\{x,y,z\}.dat} , but  two-dimensional \\
+	\bottomrule
+	\end{tabular}
+\end{table}
+\end{center}
+
+\subsubsection{Building a X-$^4$He$_N$ system from scratch}\label{scratch}
+
+Go to directory \verb|Na_static| for example input files.
+To build a X-$^4$He$_N$ system from scratch, one additional input parameter needs to be changed:
+\begin{lstlisting}
+    mode=1 -> mode=3
+\end{lstlisting}
+
+The input file would look like this
+\lstinputlisting[language=Fortran]{material/Na_static/Na_4he500.input}
+
+Now setup your directory, create a launcg file and submit it.
+Launch file would be similar to the old one.
+\lstinputlisting[language=Bash]{material/Na_static/launch.sh}
+
+
+\section{Dynamics He-DFT (TDDFT) simulation}
+From a practical  point of view, the dynamics is simpler than the statics. It only requires  an input density file and the setting of  some initial parameters. It will  not check  whether the density is converged or not or if it is an eigenstate of the Hamiltonian. It will simply take the input data and propagate it in time, even if the inputs are silly or make no physical sense. As long as the errors keep withing bounds, it keeps on going. It assumes the user knows what he or she is doing.
+
+Compiling dynamics code is similar to the static code, follow these steps
+\begin{itemize}
+\item Go to Dynamics TDDFT directory
+\item load modules if needed
+\item type \verb|make|
+\end{itemize}
+
+\begin{lstlisting}{languague=Bash}
+# Go to TDDFT directory
+cd $HOME/He_DFT_2024/Dynamics_TDDFT/
+# Load Modules
+module load rama0.4 GCC/14.2.0 OpenMPI/5.0.7 FFTW.MPI/3.3.10
+make
+\end{lstlisting}
+
+\subsection{Calculation 3: Ar collision with pure He droplet}
+
+\subsubsection{Input Parameters}
+The following input parameter would be needed
+
+\begin{center}
+
+	\begin{table}[H]
+		\label{4HeDAOutput_files_vortex_parameters_fynamic}
+		\caption{\textbf{New (or changed) input parameters}}
+		\begin{tabular}{ m{4cm} |  m{10cm} }
+		    \toprule
+			mode & the different read modes to start or continue a calculation. \\
+        & \textbf{0-} start a dynamic calculation. You have to provide a file containing a density or wave function from a converged static calculation. \\
+     & \textbf{2-} continue a dynamic calculation. You have to provide a previously written file containing the wave-function of the  droplet and an impurity in an isotropic electronic state \\
+     & \textbf{3-} same as \textbf{mode = 2} but using a file containing a wavefunction of a droplet and an impurity in an anisotropic electronic state. In this case the electronic state of the impurity will be read, but no  longer propagated in time. {\color{red}You can use this mode to study the dynamics of an impurity that underwent a transition from an anisotropic electronic state. This case will not be discussed today.} \\
+     \midrule
+     selec & related to the selec\_gs parameter in the statics. This field selects the
+     He-X interaction potential. Can be looked up in V\_impur.f90. E.g. for Ar this is ``Ar\_He'' \\
+     \midrule
+     r\_cutoff & He-X interaction potential cutoff distance \\
+     \midrule
+     umax & He-X interaction potential cutoff energy \\
+     \midrule
+     v\{x,y,z\}imp & initial velocity of the impurity in ps/\AA ~ (1 ps/\AA =100 m/s )\\
+     \midrule
+     deltatps & the time step in picoseconds. A typical value is $5\cdot10^{-4}$ \\
+     \midrule
+     filerimp & name of the output file containing the impurity location as a function of time.  Default name is rimp.out.\#, where the \# is an ID to distinguish between different runs. But you are free to name it as you want \\
+     \midrule
+     filevimp & name of the output file containing the impurity velocity as a function of time. Default name is vimp.out.\#  \\
+     \midrule
+     fileaimp & name of the output file containing the impurity acceleration as a function of time. Default name is aimp.out.\#, where the \# is  an ID to distinguish between different runs. But you are free to  name it as you want  \\
+     \midrule
+     pcurr & this parameter is related to pdenpar discussed before but now it prints a complex wave function instead of a helium density. The filenames of these files are density.\#.dat, where the \# is an integer ID.\\
+     \midrule
+     txmean, tymean, tzmean & sets the location of the mean of the absorbtion potential. A good rule of thumb is to use : txmean = xmax-2 ,tymean = ymax-2 ,tzmean = zmax-2 \AA \\
+     \midrule
+     txsurf, tysurf, tzsurf & It is defined as the distance from (txmean, tymean, tzmean) to the simulation box boundary.
+      E.g : The absorption potential should act from [-tzsurf,tzsurf] around tzmean.\\
+      \midrule
+     $\Lambda_0$ & Damping absorption parameter, typically = 2  \\
+     \bottomrule
+
+
+		\end{tabular}
+
+	\end{table}
+\end{center}
+
+Go back to material directory, you should see \verb|Ar_collision| directory.
+Now we need to create a input file called \verb|Ar_4he500_dynamics.input|.
+It should look like this:
+
+\lstinputlisting[language=Fortran]{material/Ar_collision/Ar_4he500_dynamics.input}
+
+We need another file to define impurity
+\lstinputlisting[language=Fortran]{material/Ar_collision/imp.input}
+
+\subsubsection{Execution and output files}
+To execute the dynamic calculation, you need to copy compiled binary to this folder and create a launch script.
+\lstinputlisting[language=Bash]{material/Ar_collision/launch.sh}
+
+Output files would be
+
+\begin{center}
+
+	\begin{table}[H]
+		\label{4HeDAOutput_files_vortex_parameters__output_dynamic}
+		\caption{\textbf{Output files}}
+		\begin{tabular}{ m{3cm} |  m{12cm} }
+		\toprule
+		density.\#.dat & file containing the full 3-dimensional wave-function of the helium droplet and also the position and velocity of the atomic impurity, if present (otherwise these are set to 0). The file has a header containing information on the number of iterations, the used time-step, the current evolution time, etc, at the time of writing. This information can be extracted when needed. The ``\#'' in the filename is an integer ID that labels the files. The time difference between two files is always deltatps$\times$pcurr. \\
+		\midrule
+		filerimp & output file containing the impurity position as a function of time. It is structured in 4 columns: time(ps), x(t), y(t), z(t). The coordinates are  referred  to the origin of 	the grid. \\
+		\midrule
+		filevimp & output file containing the impurity velocity as a function of time. It is structured in 4 columns: time(ps), v$_x$(t),v$_y$(t), v$_z$(t). The coordinates are referred  to the origin of the grid. \\
+		\midrule
+		fileaimp & output file containing the impurity acceleration as a function of time. It is structured in 4 columns: time(ps), a$_x$(t),a$_y$(t), a$_z$(t). The coordinates are referred to the origin of the grid \\
+		\midrule
+		Energies & it is set as 6 columns :  eimpu-impu (impurity-impurity energy), eimpu (impurities total energy ), ekinx (impurity total kinetic energy), eHeX (He-impurity/ies interaction energy), etot (total energy) \\
+		\midrule
+		hedenini-\{x,y,z\} & 1-dimensional cuts along the box axis of the initial helium density.\\
+		\midrule
+		*.err & file containing the run-time errors \\
+		\midrule
+		*.res.\# & file containing the results. \# is an integer ID labeling the different runs of the program in case a calculation has been interrupted, either intentionally or unintentionally \\
+		\midrule
+		timec.dat & file containing the time coordinates \\
+		\midrule
+		uext.dat & Fourier transform of the helium-impurity interaction potential  \\
+		\midrule
+		uimp-\{x,y,z\}  & helium-impurity interaction potential \\
+		\bottomrule
+
+		\end{tabular}
+
+	\end{table}
+\end{center}
+
+
+\subsubsection{Continuing a previous dynamic calculation}
+We can always continue dynamic calculation from old saved densities
+
+
+\begin{center}
+
+	\begin{table}[H]
+		\label{4HeDAOutput_files_continuing_parameters__ouput_dynamic_new}
+		\caption{\textbf{Change Parameter}}
+		\vspace{0.4cm}
+		\begin{tabular}{ m{3cm} |  m{11cm} }
+		\toprule
+		icurr & ID of the current input wave-function. If file containing the droplet's wave function (and $\lambda$-vector if applicable) that you are going to use to continue is called ``density.123.dat'', then icurr=123  \\
+		\midrule
+		iter0 & current number of iterations. This number is included in the header of the wave-function file. \\
+		\midrule
+		time0 & current evolution time This number is also included in the wave-function file \\
+		\bottomrule
+		\end{tabular}
+
+	\end{table}
+\end{center}
+
+\section{Annex}
+\subsection{Internal Units of the Programs}
+
+We give here some details on the units used in the calculations. In the helium functional definition the energy unit is Kelvin and the length unit is \AA ~. In the dynamics the time scale is most often ps, and hence velocities appear in \AA/ps, (1 \AA /ps $=100$ m/s), although the program works in other units, see below. Some ingredients such as pair potentials have to be written in these units before being used. The energy scale of the absorption and emission spectra is cm$^{-1}$. Let us recall some equivalences and constant values taken from the \textbf{NIST} table of constants (\url{http://physics.nist.gov/constants}):
+
+
+\begin{itemize}
+	\item Recall that: 1\AA$=10^{-10}$m ;  1fm$=10^{-15}$m;   1ps$=10^{-12}$s
+	\item Boltzmann constant: $8.6173303\cdot10^{-5}$ eV/K; hence 1 eV = $11604.522$ K
+	\item 1 cm$^{-1}= 1.43877736$ K
+	\item Atomic mass unit: $m_uc^2=931.4940954 $ MeV = $1.080954\cdot10^{13}$ K
+	\item $\hbar=6.582119514\cdot10^{-16}$ eV s =$7.638235$ K ps
+	\item c=$299792458$ m/s
+	\item $\hbar$c = $197.3269788$ MeV fm = $2.289885 \cdot 10^7$ K \AA
+	\item He mass : $4.002\times 931.49=3727.8$ MeV
+\end{itemize}
+
+
+When solving the effective Schr\"odinger equation for the superfluid, the $\hbar$ constant has been
+incorporated into the definition of ``time''. This means that the equation actually solved is
+
+\begin{equation}
+	i \frac{\partial \Psi}{\partial (t/\hbar)}=\textnormal{H} \Psi
+\end{equation}
+
+For the sake of consistency, this way of handling time has also been adopted for the dynamic evolution of the impurity. As a consequence, what internally is called ``velocity'' of the impurity ($v_{inter}$) for instance, is actually $\frac{d\textbf{r}}{d(t/\hbar)}$ instead of $\frac{d\textbf{r}}{dt}$. One may recover the ``physical'' impurity velocity $v_{phys}$ by dividing the internal velocity $v_{int}$ by $\hbar$, namely $v_{phys} = v_{int}/\hbar$. \\
+
+Similarly, in order to obtain the kinetic energy of the impurity \textit{I} in K, as any other energy printed and/or stored during the dynamics, one has to keep in mind that
+
+
+\begin{equation}
+\frac{1}{2} m_Iv_{phys}^2 = \frac{1}{2} \frac{m_I}{\hbar^2}v_{inter}^2 \rightarrow \frac{1}{2} \frac{m_I c^2}{(\hbar c)^2}v_{inter}^2
+\end{equation}
+
+Writing the impurity mass in units of m$_u$, m$_I$ = M$_I$ m$_u$ and taking for M$_I$ the value in atomic mass units as given in the atomic mass list of \textbf{NIST} (which takes into account the natural isotopic composition of the impurity), one obtains the kinetic energy of the impurity in K as
+
+\begin{equation}
+E_{kin,I}=\frac{1}{2}M_I \frac{m_u c^2}{(\hbar c)^2} v_{int}^2 \rightarrow \frac{1}{2}M_I \times  0.02061484~ v_{int}^2 \textnormal{(K)}
+\end{equation}
+
+since $\frac{m_u c^2}{(\hbar c)^2}=0.02061484$ K$^{-1}$ \AA$^{-2}$. M$_I$ values for the impurities used in some recent applications are e.g. M$_{Rb}=85.4678$; M$_{Cs}=132.9055$; M$_{Ar}=39.948$ amu.\\
+
+
+The kinetic energy of the impurity in K is usually evaluated from its velocity in hundreds m/s, which gives
+
+
+\begin{equation}
+E_{kin,I}\textnormal{(K)}=\frac{1}{2}M_I m_u c^2 (\frac{v}{c})^2 \rightarrow 0.6013618 M_I (v_{\AA/ps} )^2
+\end{equation}
+For Cs at $200$ m/s, v$^2=4$, M$_{Cs}=132.9055$ and this yields   E$_{kin,Cs} \sim 319.3$ K
+
+
+
+\end{document}

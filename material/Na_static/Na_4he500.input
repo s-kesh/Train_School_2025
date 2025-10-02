@@ -1,0 +1,40 @@
+&input
+	mimpur 		= 22.98976928d0
+	rimpur		= 3.00d0
+	ximp		= 0.0d0
+	yimp		= 0.0d0
+	zimp 		= 21.32d0
+	selec_gs	= 'NA'
+	r_cutoff_gs	= 2.83
+	umax_gs 	= 3.1503766445E+03
+	umax_gs		= 3.234974190270727E+03
+	title   	= 'Na 4He_500 droplet'
+ 	nthread		= 10
+	mode    	= 3
+	xmax 		= 28.4d0
+	ymax 		= 28.4d0
+	zmax 		= 28.4d0
+	nx 		= 128
+	ny 		= 128
+	nz 		= 128
+	n4      	= 500
+	xc		= 0.0d0
+	yc		= 0.0d0
+	zc		= 0.0d0
+	core4		= 'OTC'
+	Lsolid 		= .true.
+	limp 		= .false.
+	lexternal 	= .true.
+	pener		= 200
+	pdenpar		= 5000
+	filedenout 	= 'den.out'
+	niter		= 500000
+	precie		= 1.e-6
+ 	pafl        	= 0.01
+	lpaflv      	= .true.
+	nstepp      	= 4
+	/
+1000    0.01
+1000    0.02
+1000    0.03
+1000    0.04
